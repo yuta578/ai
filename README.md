@@ -1,1 +1,1 @@
-# ai
+# https://yuta578.github.io/ia
