@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -138,6 +139,55 @@
     .corner.tr { top: 16px; right: 16px; border-width: 1px 1px 0 0; }
     .corner.bl { bottom: 16px; left: 16px; border-width: 0 0 1px 1px; }
     .corner.br { bottom: 16px; right: 16px; border-width: 0 1px 1px 0; }
+
+    @media (max-width: 600px) {
+
+      #char-img {
+        width: 90px;
+        height: 90px;
+        top: 20px;
+      }
+
+      #dialog-wrap {
+        bottom: 160px;
+        width: 92vw;
+      }
+
+      #dialog-box {
+        padding: 1.6rem 1.4rem 1.2rem;
+        min-height: 110px;
+      }
+
+      #dialog-text {
+        font-size: 20px;
+        line-height: 1.75;
+        min-height: 60px;
+      }
+
+      #speaker-name {
+        font-size: 11px;
+      }
+
+      #btn-next {
+        font-size: 14px;
+        padding: 14px 36px;
+        margin-top: 1.4rem;
+      }
+
+      #progress {
+        font-size: 12px;
+        margin-top: 0.8rem;
+      }
+
+      .corner {
+        width: 18px;
+        height: 18px;
+      }
+      .corner.tl { top: 12px; left: 12px; }
+      .corner.tr { top: 12px; right: 12px; }
+      .corner.bl { bottom: 12px; left: 12px; }
+      .corner.br { bottom: 12px; right: 12px; }
+    }
   </style>
 </head>
 <body>
