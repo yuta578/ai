@@ -141,48 +141,14 @@
     .corner.br { bottom: 16px; right: 16px; border-width: 0 1px 1px 0; }
 
     @media (max-width: 600px) {
-
-      #char-img {
-        width: 90px;
-        height: 90px;
-        top: 20px;
-      }
-
-      #dialog-wrap {
-        bottom: 160px;
-        width: 92vw;
-      }
-
-      #dialog-box {
-        padding: 1.6rem 1.4rem 1.2rem;
-        min-height: 110px;
-      }
-
-      #dialog-text {
-        font-size: 20px;
-        line-height: 1.75;
-        min-height: 60px;
-      }
-
-      #speaker-name {
-        font-size: 11px;
-      }
-
-      #btn-next {
-        font-size: 14px;
-        padding: 14px 36px;
-        margin-top: 1.4rem;
-      }
-
-      #progress {
-        font-size: 12px;
-        margin-top: 0.8rem;
-      }
-
-      .corner {
-        width: 18px;
-        height: 18px;
-      }
+      #char-img { width: 90px; height: 90px; top: 20px; }
+      #dialog-wrap { bottom: 160px; width: 92vw; }
+      #dialog-box { padding: 1.6rem 1.4rem 1.2rem; min-height: 110px; }
+      #dialog-text { font-size: 20px; line-height: 1.75; min-height: 60px; }
+      #speaker-name { font-size: 11px; }
+      #btn-next { font-size: 14px; padding: 14px 36px; margin-top: 1.4rem; }
+      #progress { font-size: 12px; margin-top: 0.8rem; }
+      .corner { width: 18px; height: 18px; }
       .corner.tl { top: 12px; left: 12px; }
       .corner.tr { top: 12px; right: 12px; }
       .corner.bl { bottom: 12px; left: 12px; }
@@ -211,20 +177,47 @@
   </div>
 
   <script>
-    const lines = [
+    const AI_CHAT_DONE = 'ai_chat_done';
+    const MINI_DONE    = 'minigame_done';
+    const MINI_KEY     = 'lucky_found';
+    const MINI_GOAL    = 5;
+    const AI_DONE_SEEN = 'ai_done_seen';
+
+    const linesFirst = [
       "",
-      "placeholder.",
-      "placeholder placeholder.",
-      "placeholder placeholder placeholder.",
-      "retrocede."
+      "busca las palabras (test)",
+      "necesito que lo hagas (test)",
+      "estare esperando."
+    ];
+
+    const linesGame = [
+      "",
+      "Volviste.",
+      "Bien... pero aún falta algo.",
+      "Hay frases esperando ser encontradas.",
+      "Cuando las hayas encontrado todas, regresa."
+    ];
+
+    const linesDone1 = [
+      "",
+      "Volviste.",
+      "Lo encontraste todo.",
+      "Sabía que lo lograrías."
+    ];
+
+    const linesDone2 = [
+      "",
+      "Ya no hay nada más que buscar aquí.",
+      "Puedes seguir.",
+      "Hasta la próxima."
     ];
 
     const DELAY_PER_CHAR = 60;
-
     let current = 0;
     let isTyping = false;
     let audioCtx = null;
-    let audioReady = false; 
+    let audioReady = false;
+    let onLastLine = null;
 
     function getCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -252,10 +245,8 @@
       container.innerHTML = '';
       container.appendChild(cursor);
       cursor.classList.remove('hidden');
-
       let i = 0;
       isTyping = true;
-
       function nextChar() {
         if (i >= text.length) {
           isTyping = false;
@@ -269,15 +260,15 @@
         i++;
         setTimeout(nextChar, DELAY_PER_CHAR + Math.random() * 20);
       }
-
       nextChar();
     }
+
+    let lines = linesFirst;
 
     function showLine(index) {
       const btn = document.getElementById('btn-next');
       const progress = document.getElementById('progress');
       const cursor = document.getElementById('cursor');
-
       btn.classList.remove('ready');
 
       typeText(lines[index], () => {
@@ -285,23 +276,29 @@
         if (index >= lines.length - 1) {
           btn.style.display = 'none';
           progress.textContent = '';
+          localStorage.setItem(AI_CHAT_DONE, '1');
+          if (onLastLine) onLastLine();
         } else {
           btn.classList.add('ready');
-          progress.textContent = `${index + 1} / ${lines.length}`;
+          progress.textContent = (index + 1) + ' / ' + lines.length;
         }
       });
     }
 
+    function fadeWrap(toOpacity, cb) {
+      const wrap = document.getElementById('dialog-wrap');
+      wrap.style.transition = 'opacity 0.6s ease';
+      wrap.style.opacity = toOpacity;
+      setTimeout(cb || function(){}, 700);
+    }
+
     document.getElementById('btn-next').addEventListener('click', () => {
       if (isTyping) return;
-
-
       if (!audioReady) {
         audioReady = true;
         const ctx = getCtx();
         if (ctx.state === 'suspended') ctx.resume();
       }
-
       current++;
       if (current < lines.length) showLine(current);
     });
@@ -310,12 +307,50 @@
     const clicks = parseInt(localStorage.getItem('lucky_clicks') || '0');
 
     if (clicks >= 15) {
-      document.getElementById('app').style.display = 'block';
-      setTimeout(() => document.getElementById('char-img').classList.add('visible'), 300);
-      setTimeout(() => {
-        document.getElementById('dialog-wrap').classList.add('visible');
-        showLine(0); 
-      }, 900);
+      const chatDone = localStorage.getItem(AI_CHAT_DONE) === '1';
+      const miniDone = localStorage.getItem(MINI_DONE) === '1';
+      const doneSeen = localStorage.getItem(AI_DONE_SEEN) === '1';
+
+      if (miniDone && doneSeen) {
+        // Ya vio todo, no mostrar nada más
+      } else {
+        if (!chatDone) {
+          lines = linesFirst;
+        } else if (miniDone && !doneSeen) {
+          lines = linesDone1;
+          onLastLine = function() {
+            // esperar 3s, desvanecer, mostrar bloque 2
+            setTimeout(function() {
+              fadeWrap('0', function() {
+                current = 0;
+                lines = linesDone2;
+                const btn = document.getElementById('btn-next');
+                btn.style.display = 'block';
+                btn.style.opacity = '0';
+                btn.style.pointerEvents = 'none';
+                fadeWrap('1');
+                showLine(0);
+                onLastLine = function() {
+                  // al terminar bloque 2: marcar visto, desvanecer y no volver
+                  localStorage.setItem(AI_DONE_SEEN, '1');
+                  setTimeout(function() {
+                    fadeWrap('0');
+                  }, 1500);
+                };
+              });
+            }, 3000);
+          };
+        } else {
+          lines = linesGame;
+        }
+
+        document.getElementById('app').style.display = 'block';
+        setTimeout(() => document.getElementById('char-img').classList.add('visible'), 300);
+        setTimeout(() => {
+          document.getElementById('dialog-wrap').classList.add('visible');
+          showLine(0);
+        }, 900);
+      }
     }
   </script>
 
